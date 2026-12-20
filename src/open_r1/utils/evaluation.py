@@ -92,7 +92,7 @@ def run_lighteval_job(
         model_name,
         model_revision,
         f"{tensor_parallel}",
-        f"{model_args.trust_remote_code}",
+        f"{getattr(model_args, 'trust_remote_code', getattr(training_args, 'trust_remote_code', False))}",
     ]
     if training_args.system_prompt is not None:
         # encode to base64 to avoid issues with special characters

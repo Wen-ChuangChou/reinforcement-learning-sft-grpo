@@ -508,7 +508,10 @@ def get_repetition_penalty_reward(ngram_size: int, max_penalty: float, language:
     elif language == "zh":
         from transformers.utils.import_utils import _is_package_available
 
-        if not _is_package_available("jieba"):
+        jieba_available = _is_package_available("jieba")
+        if isinstance(jieba_available, tuple):
+            jieba_available = jieba_available[0]
+        if not jieba_available:
             raise ValueError("Please install jieba to use Chinese language")
 
         def zipngram(text: str, ngram_size: int):

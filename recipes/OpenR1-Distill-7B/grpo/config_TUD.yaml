@@ -1,0 +1,63 @@
+# Model arguments
+model_name_or_path: data/OpenR1-Distill-7B
+model_revision: main
+dtype: bfloat16
+attn_implementation: flash_attention_2
+
+# Data training arguments
+dataset_name: open-r1/OpenR1-Math-220k
+dataset_prompt_column: problem
+system_prompt: "You are a helpful AI Assistant that provides well-reasoned and detailed responses. You first think about the reasoning process as an internal monologue and then provide the user with the final answer inside \\boxed{...}. Respond in the following format: <think>\n...\n</think>\n<answer>\n\\boxed{...}\n</answer>"
+
+# GRPO trainer config
+beta: 0.01
+bf16: true
+use_vllm: true
+vllm_mode: server
+do_eval: false
+gradient_accumulation_steps: 16 # was previously 4
+activation_checkpointing: true
+activation_checkpointing_kwargs:
+  use_reentrant: false
+hub_model_id: OpenR1-Distill-7B-GRPO
+hub_strategy: end
+learning_rate: 3.0e-06
+log_completions: true
+log_level: info
+logging_first_step: true
+logging_steps: 1
+logging_strategy: steps
+loss_type: dr_grpo
+lr_scheduler_type: cosine_with_min_lr
+lr_scheduler_kwargs:
+  min_lr_rate: 0.1
+mask_truncated_completions: true
+max_completion_length: 8192
+max_steps: -1
+num_generations: 16
+num_train_epochs: 1
+output_dir: trained_models/OpenR1-Distill-7B-GRPO
+per_device_eval_batch_size: 16
+per_device_train_batch_size: 4 # was previously 16
+push_to_hub: true
+report_to:
+- wandb
+run_name: OpenR1-Distill-7B-GRPO
+reward_funcs:
+- accuracy
+- format
+- tag_count
+reward_weights:
+- 1.0
+- 0.1
+- 0.1
+# save_strategy: "epoch"
+save_strategy: "steps"
+save_steps: 400  # Saves the model every 800 steps
+save_total_limit: 1
+scale_rewards: false
+seed: 42
+vllm_gpu_memory_utilization: 0.95
+use_liger_kernel: true
+wandb_project: Reinforcement-Learning
+warmup_steps: 50

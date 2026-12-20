@@ -15,15 +15,20 @@
 from transformers.utils.import_utils import _is_package_available
 
 
+def _is_pkg_available(pkg_name: str) -> bool:
+    result = _is_package_available(pkg_name)
+    return result[0] if isinstance(result, tuple) else bool(result)
+
+
 # Use same as transformers.utils.import_utils
-_e2b_available = _is_package_available("e2b")
+_e2b_available = _is_pkg_available("e2b") and _is_pkg_available("e2b_code_interpreter")
 
 
 def is_e2b_available() -> bool:
     return _e2b_available
 
 
-_morph_available = _is_package_available("morphcloud")
+_morph_available = _is_pkg_available("morphcloud")
 
 
 def is_morph_available() -> bool:

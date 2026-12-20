@@ -1,6 +1,7 @@
 #!/bin/bash
 ### SLURM job submission example:
 ### sbatch slurm/my_train.slurm --model Qwen2.5-1.5B-Instruct --task grpo --config TUD --accelerator zero3 --dp 4 --tp 1
+### sbatch slurm/my_train.slurm --model OpenR1-Distill-7B --task grpo --config TUD --accelerator zero3 --dp 4 --tp 1
 ### where parameters are:
 ### model: Qwen2.5-1.5B-Instruct
 ### task: grpo
@@ -15,8 +16,7 @@
 #SBATCH --gpus-per-node=4
 ####SBATCH --cpus-per-task=8
 #SBATCH --cpus-per-task=6
-#####SBATCH --mem=128G
-#SBATCH --mem=32G
+#SBATCH --mem=128G
 #SBATCH --time=10:00:00
 #SBATCH --partition=capella  # Adjust this for your cluster
 #SBATCH --output=./logs/%x-%j.out
@@ -41,8 +41,11 @@ if [[ "$*" == *"--help"* ]]; then
 fi
 
 # Adjust module load for your cluster
-module load release/24.04  GCCcore/13.2.0 Python/3.11.5 CUDA/12.4.0
+# module load release/24.04  GCCcore/13.2.0 Python/3.11.5 CUDA/12.4.0
+# source env/openr1_old/bin/activate
+module load release/2026 GCCcore/15.2.0 Python/3.14.2 CUDA/13.2.0
 source env/openr1/bin/activate
+
 
 START_TIME=$(date +%s)
 echo "START TIME: $(date)"
@@ -145,7 +148,7 @@ if [[ "$USE_VLLM" == "true" ]]; then
      NUM_NODES=$((NUM_NODES - 1))
      srun --nodes=1 --ntasks=1 --nodelist=$VLLM_NODE trl vllm-serve --model $MODEL --revision $REVISION --tensor_parallel_size $TP --data_parallel_size $DP &
 
-     OPTIONAL_ARGS="$OPTIONAL_ARGS --vllm_server_host=$VLLM_NODE"
+     OPTIONAL_ARGS="$OPTIONAL_ARGS --vllm_mode=server --vllm_server_host=$VLLM_NODE"
 fi
 
 # force crashing on nccl issues like hanging broadcast
