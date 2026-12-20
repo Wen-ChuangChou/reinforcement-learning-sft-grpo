@@ -1,28 +1,32 @@
-.PHONY: style quality
+.PHONY: install lock style quality test slow_test evaluate
 
 # make sure to test the local checkout in scripts and not the pre-installed one (don't use quotes!)
 export PYTHONPATH = src
 
 check_dirs := src tests
+VENV_DIR ?= env/openr1
+PYTHON ?= 3.14
+WHEEL_CACHE_DIR ?= /data/horse/ws/chou-env/wheels
 
-
-# dev dependencies
 install:
-	uv venv openr1 --python 3.11
-	. openr1/bin/activate && uv pip install --upgrade pip && \
-	uv pip install vllm==0.8.5.post1 && \
-	uv pip install setuptools && \
-	uv pip install flash-attn --no-build-isolation && \
-	GIT_LFS_SKIP_SMUDGE=1 uv pip install -e ".[dev]"
+	UV_PROJECT_ENVIRONMENT=$(VENV_DIR) uv sync --locked --no-extra flash-attn --python $(PYTHON)
+	if ls $(WHEEL_CACHE_DIR)/flash_attn-2.8.3.post2-*.whl >/dev/null 2>&1; then \
+		uv pip install --python $(VENV_DIR)/bin/python --no-deps --no-build-isolation --find-links $(WHEEL_CACHE_DIR) flash-attn==2.8.3.post2; \
+	else \
+		UV_PROJECT_ENVIRONMENT=$(VENV_DIR) uv sync --locked --extra flash-attn --python $(PYTHON); \
+	fi
+
+lock:
+	uv lock
 
 style:
-	ruff format --line-length 119 --target-version py310 $(check_dirs) setup.py
-	isort $(check_dirs) setup.py
+	ruff format --line-length 119 --target-version py310 $(check_dirs)
+	isort $(check_dirs)
 
 quality:
-	ruff check --line-length 119 --target-version py310 $(check_dirs) setup.py
-	isort --check-only $(check_dirs) setup.py
-	flake8 --max-line-length 119 $(check_dirs) setup.py
+	ruff check --line-length 119 --target-version py310 $(check_dirs)
+	isort --check-only $(check_dirs)
+	flake8 --max-line-length 119 $(check_dirs)
 
 test:
 	pytest -sv --ignore=tests/slow/ tests/

@@ -10,17 +10,70 @@ Since Open R1 is an actively developed project, the upstream repository changes 
 
 ## Installation
 
-The original repository recommends using [`uv`](https://github.com/astral-sh/uv) to manage dependencies. However, `uv` can be directly installed in HPC environments.
+Dependencies and exact resolved versions (Python `3.14`, PyTorch `2.14.0+cu132`, `vllm==0.35.0`, `transformers==5.25.1`, `trl==1.20.0`, `deepspeed==0.20.3`, `flash-attn==2.8.3.post2`) are pinned in [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock) via [`uv`](https://github.com/astral-sh/uv).
 
-To work around this:
-1. First, create a Python virtual environment:
+### Generic Linux (`x86_64`, CUDA 13.2)
+
+1. Install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) if not already available:
    ```bash
-   python -m venv openr1
-   source openr1/bin/activate   
-2. Then install `uv` inside this virtual environment:
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+   *(Or install it inside an existing Python via `pip install --user uv`.)*
+
+2. Create and populate `env/openr1` from the lockfile:
+   - **Recommended (`make install`):**
+     ```bash
+     make install
+     source env/openr1/bin/activate
+     ```
+   - **Or run `uv sync` manually in two steps** (the first sync installs `torch==2.14.0+cu132`, which `flash-attn` needs when building from source with `--no-build-isolation`):
+     ```bash
+     UV_PROJECT_ENVIRONMENT=env/openr1 uv sync --locked --no-extra flash-attn --python 3.14
+     UV_PROJECT_ENVIRONMENT=env/openr1 uv sync --locked --extra flash-attn --python 3.14
+     source env/openr1/bin/activate
+     ```
+   > [!NOTE]
+   > `flash-attn==2.8.3.post2` is built from source if no prebuilt wheel matches your Python/CUDA ABI (ensure `nvcc` for CUDA 13.2 is on `PATH`). If you have a local wheel cache, `make install` automatically checks `WHEEL_CACHE_DIR` (or pass `--find-links <wheel_dir>` to `uv pip install`).
+
+3. Verify the installation:
    ```bash
-   pip install uv
-3. Once `uv` is installed, follow the installation steps from the original repository to install all required dependencies.
+   python -c "import open_r1, torch, transformers, trl, vllm, deepspeed, flash_attn; print(torch.__version__, transformers.__version__, trl.__version__, vllm.__version__, flash_attn.__version__)"
+   ```
+
+4. **Updating or exporting the freeze configuration:**
+   - Update [`uv.lock`](uv.lock) after editing [`pyproject.toml`](pyproject.toml): `make lock` (runs `uv lock`)
+   - Export a flat pip-compatible freeze file if needed: `uv export --locked --all-extras --no-emit-project > requirements-lock.txt`
+
+### ZIH Capella HPC Setup
+
+1. Load the cluster toolchain modules (Python `3.14.2` and `CUDA 13.2.0`):
+   ```bash
+   module load release/2026 GCCcore/15.2.0 Python/3.14.2 CUDA/13.2.0
+   ```
+
+2. Ensure `uv` is installed (only needed once per user account):
+   ```bash
+   pip install --user uv
+   ```
+   *(If `~/.local/bin` is not on your `PATH`, add `export PATH="$HOME/.local/bin:$PATH"`.)*
+
+3. Build `env/openr1` from `uv.lock` (matching [slurm/my_train.slurm](slurm/my_train.slurm)):
+   ```bash
+   make install
+   source env/openr1/bin/activate
+   ```
+   - `make install` checks `/data/horse/ws/chou-env/wheels` for the prebuilt `flash_attn-2.8.3.post2-cp314-cp314-linux_x86_64.whl` and installs it in seconds without compiling on the login node.
+   - If you ever rebuild without that cached wheel (`WHEEL_CACHE_DIR` missing), run the `flash-attn` step on an interactive `capella` GPU node rather than the login node.
+
+4. Verify imports and CLIs:
+   ```bash
+   which python trl accelerate vllm deepspeed
+   python -c "import open_r1, torch, transformers, trl, vllm, deepspeed, flash_attn; print(torch.__version__, transformers.__version__, trl.__version__, vllm.__version__, flash_attn.__version__)"
+   ```
+   *(On login nodes without GPUs, PyTorch/DeepSpeed NVML CPU-fallback warnings during import are expected.)*
+
+   > [!NOTE]
+   > Legacy `lighteval` evaluation scripts (such as `slurm/quick_evaluate.slurm`) are kept separate from this `vllm==0.35.0` training lockfile (use `env/openr1_old` or a dedicated eval venv).
 
 ## Training models
 
