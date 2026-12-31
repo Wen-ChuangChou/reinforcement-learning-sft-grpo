@@ -42,7 +42,7 @@ dependencies = [
     "packaging==26.4",
     "peft==0.22.0",
     "pip==26.3.1",
-    "python-dotenv==1.2.4",
+    "python-dotenv==1.2.5",
     "safetensors==0.8.0",
     "scipy==1.18.1",
     "sentencepiece==0.2.3",
